@@ -1,5 +1,12 @@
 // Package trace keeps count of the work the ledger has in flight.
 //
+// A piece of work is begun and then finished, and both halves belong together:
+// Start marks the beginning and hands back the closure that marks the end, so the
+// only correct way to use it is to call what it hands back. Written as a deferred
+// call that means deferring the closure, not deferring Start - deferring Start
+// itself would leave the closure it returns unused, so nothing would ever be
+// marked finished and the count of work in flight could only climb.
+//
 // Time here is counted in ticks rather than read off a clock, so a board's numbers
 // are the same on every run and on every machine.
 package trace
@@ -99,11 +106,14 @@ func (b *Board) Start(what string) func() {
 }
 
 // Run runs one piece of work with the board watching.
+//
+// The closure Start hands back is what gets deferred, so the work is marked
+// finished however the work returns.
 func (b *Board) Run(what string, work func() error) error {
 	if err := b.room(what); err != nil {
 		return err
 	}
-	defer b.Start(what)
+	defer b.Start(what)()
 	return work()
 }
 
