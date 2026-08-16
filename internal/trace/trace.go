@@ -103,7 +103,11 @@ func (b *Board) Run(what string, work func() error) error {
 	if err := b.room(what); err != nil {
 		return err
 	}
-	defer b.Start(what)
+	// Start hands back the other half of this call: the closure that marks the
+	// work finished. Run has to call it, so the count comes back down whether the
+	// work failed or not.
+	finish := b.Start(what)
+	defer finish()
 	return work()
 }
 
